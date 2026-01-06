@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab 3: SuperLeak - Broken Access Control | VAPOR Security Labs</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap');
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            min-height: 100vh;
+        }
+        .glow {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+        }
+        .pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .7; }
+        }
+        .disabled-button {
+            cursor: not-allowed;
+            opacity: 0.5;
+            filter: grayscale(50%);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Base64 encoded Supabase URL for the game download
+        const ENCODED_DOWNLOAD_URL = btoa("https://omaihpaiehbaioswgzdv.supabase.co/storage/v1/object/public/flag.txt/flag.txt.txt");
+        const FLAG_URL = "https://omaihpaiehbaioswgzdv.supabase.co/storage/v1/object/public/flag.txt/flag.txt.txt";
+
+        function App() {
+            const [view, setView] = useState('main'); // main, login, signup, success
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            const [email, setEmail] = useState('');
+            const [error, setError] = useState('');
+            const [flagInput, setFlagInput] = useState('');
+            const [message, setMessage] = useState('');
+
+            const handleLogin = (e) => {
+                e.preventDefault();
+                setError('Invalid credentials. Try Signup');
+                setTimeout(() => setError(''), 3000);
+            };
+
+            const handleSignup = (e) => {
+                e.preventDefault();
+                setError('Registration failed. Server error. Please try again later.');
+                setTimeout(() => setError(''), 3000);
+            };
+
+            const handleDownloadClick = () => {
+                alert('⛔ Access Denied\n\nYou must be a premium member to download this game.\n\nPlease login or signup to continue.');
+            };
+
+            const checkFlag = () => {
+                if (flagInput === 'flag{cl13nt_s1d3_s3cr3ts_3xp0s3d}') {
+                    setView('success');
+                } else if (flagInput.trim() !== '') {
+                    setMessage('❌ Incorrect flag. Keep exploring!');
+                    setTimeout(() => setMessage(''), 3000);
+                }
+            };
+
+            if (view === 'success') {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="max-w-2xl w-full bg-gradient-to-br from-green-400 to-emerald-600 rounded-lg shadow-2xl p-8 glow text-white">
+                            <h1 className="text-4xl font-bold mb-4">✅ Challenge Completed!</h1>
+                            <p className="text-2xl mb-6">🎉 Congratulations!</p>
+                            <p className="mb-6">You successfully bypassed access control by discovering the hidden Supabase URL!</p>
+                            
+              
+
+                            <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-6">
+                                <h4 className="text-lg font-bold mb-3">What you learned:</h4>
+                                <ul className="space-y-2 text-sm">
+                                    <li>✓ Client-side code inspection techniques</li>
+                                    <li>✓ Base64 encoding/decoding</li>
+                                    <li>✓ Broken Access Control (BAC) vulnerabilities</li>
+                                    <li>✓ Direct object reference exploitation</li>
+                                    <li>✓ Never trust client-side restrictions</li>
+                                    <li>✓ Supabase bucket security misconfigurations</li>
+                                </ul>
+                            </div>
+
+                            <button
+                                onClick={() => window.location.reload()}
+                                className="w-full mt-6 px-4 py-3 bg-white text-green-600 font-bold rounded-lg hover:bg-gray-100"
+                            >
+                                🔄 Restart Lab
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (view === 'login') {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="max-w-md w-full bg-white rounded-lg shadow-2xl p-8 glow">
+                            <div className="text-center mb-6">
+                                <h2 className="text-3xl font-bold text-blue-600 mb-2">🔐 Login</h2>
+                                <p className="text-gray-600">Access your premium account</p>
+                            </div>
+
+                            <form onSubmit={handleLogin}>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-semibold mb-2 text-gray-700">Username</label>
+                                    <input
+                                        type="text"
+                                        value={username}
+                                        onChange={(e) => setUsername(e.target.value)}
+                                        className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                                        placeholder="Enter username"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="mb-6">
+                                    <label className="block text-sm font-semibold mb-2 text-gray-700">Password</label>
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                                        placeholder="Enter password"
+                                        required
+                                    />
+                                </div>
+
+                                {error && (
+                                    <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+                                        {error}
+                                    </div>
+                                )}
+
+                                <button
+                                    type="submit"
+                                    className="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 rounded-lg hover:from-blue-600 hover:to-indigo-700 transition"
+                                >
+                                    Login
+                                </button>
+
+                                <div className="mt-4 text-center">
+                                    <button
+                                        type="button"
+                                        onClick={() => setView('main')}
+                                        className="text-blue-600 hover:text-blue-800 text-sm"
+                                    >
+                                        ← Back to Store
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (view === 'signup') {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="max-w-md w-full bg-white rounded-lg shadow-2xl p-8 glow">
+                            <div className="text-center mb-6">
+                                <h2 className="text-3xl font-bold text-blue-600 mb-2">📝 Sign Up</h2>
+                                <p className="text-gray-600">Create your premium account</p>
+                            </div>
+
+                            <form onSubmit={handleSignup}>
+                                <div className="mb-4">
+                                    <label className="block text-sm font-semibold mb-2 text-gray-700">Email</label>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                                        placeholder="Enter email"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="mb-4">
+                                    <label className="block text-sm font-semibold mb-2 text-gray-700">Username</label>
+                                    <input
+                                        type="text"
+                                        value={username}
+                                        onChange={(e) => setUsername(e.target.value)}
+                                        className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                                        placeholder="Choose username"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="mb-6">
+                                    <label className="block text-sm font-semibold mb-2 text-gray-700">Password</label>
+                                    <input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                                        placeholder="Create password"
+                                        required
+                                    />
+                                </div>
+
+                                {error && (
+                                    <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+                                        {error}
+                                    </div>
+                                )}
+
+                                <button
+                                    type="submit"
+                                    className="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 rounded-lg hover:from-blue-600 hover:to-indigo-700 transition"
+                                >
+                                    Sign Up
+                                </button>
+
+                                <div className="mt-4 text-center">
+                                    <button
+                                        type="button"
+                                        onClick={() => setView('main')}
+                                        className="text-blue-600 hover:text-blue-800 text-sm"
+                                    >
+                                        ← Back to Store
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen p-4">
+                    {/* Header */}
+                    <div className="max-w-6xl mx-auto">
+                        <div className="flex justify-between items-center mb-8 pt-4">
+                            <div>
+                                <h1 className="text-3xl font-bold text-white">🎮 VAPOR Games Store</h1>
+                                <p className="text-blue-200">Premium Gaming Platform</p>
+                            </div>
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={() => setView('login')}
+                                    className="px-6 py-2 bg-white text-blue-600 font-semibold rounded-lg hover:bg-blue-50 transition"
+                                >
+                                    Login
+                                </button>
+                                <button
+                                    onClick={() => setView('signup')}
+                                    className="px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold rounded-lg hover:from-green-600 hover:to-emerald-700 transition"
+                                >
+                                    Sign Up
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Main Content */}
+                        <div className="grid md:grid-cols-3 gap-6">
+                            {/* Game Card */}
+                            <div className="md:col-span-2 bg-white rounded-lg shadow-2xl overflow-hidden glow">
+                                <div className="bg-gradient-to-r from-purple-600 to-indigo-600 p-6 text-white">
+                                    <div className="flex items-center gap-3 mb-3">
+                                        <span className="text-4xl">🎯</span>
+                                        <div>
+                                            <h2 className="text-2xl font-bold">Cyber Strike: Global Ops</h2>
+                                            <p className="text-blue-200">Premium Exclusive Release</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <span className="px-3 py-1 bg-yellow-400 text-yellow-900 rounded-full text-xs font-semibold">
+                                            🔥 TRENDING
+                                        </span>
+                                        <span className="px-3 py-1 bg-red-500 text-white rounded-full text-xs font-semibold">
+                                            PREMIUM ONLY
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="p-6">
+                                    <div className="mb-6">
+                                        <h3 className="text-lg font-semibold mb-2">About This Game</h3>
+                                        <p className="text-gray-600 leading-relaxed">
+                                            Experience the ultimate tactical shooter with cutting-edge graphics and intense multiplayer battles. 
+                                            Join millions of players worldwide in this AAA premium title. Exclusive content, no ads, unlimited access.
+                                        </p>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4 mb-6">
+                                        <div className="bg-gray-100 p-3 rounded-lg">
+                                            <p className="text-xs text-gray-500">Rating</p>
+                                            <p className="font-semibold">⭐⭐⭐⭐⭐ 4.9/5</p>
+                                        </div>
+                                        <div className="bg-gray-100 p-3 rounded-lg">
+                                            <p className="text-xs text-gray-500">Downloads</p>
+                                            <p className="font-semibold">2.5M+</p>
+                                        </div>
+                                        <div className="bg-gray-100 p-3 rounded-lg">
+                                            <p className="text-xs text-gray-500">Size</p>
+                                            <p className="font-semibold">4.2 GB</p>
+                                        </div>
+                                        <div className="bg-gray-100 p-3 rounded-lg">
+                                            <p className="text-xs text-gray-500">Price</p>
+                                            <p className="font-semibold text-green-600">$59.99</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="border-t pt-4 mb-4">
+                                        <h3 className="text-lg font-semibold mb-3">System Requirements</h3>
+                                        <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                                            <div>
+                                                <p className="font-semibold text-gray-800">Minimum:</p>
+                                                <ul className="space-y-1">
+                                                    <li>• OS: Windows 10</li>
+                                                    <li>• RAM: 8 GB</li>
+                                                    <li>• GPU: GTX 1060</li>
+                                                </ul>
+                                            </div>
+                                            <div>
+                                                <p className="font-semibold text-gray-800">Recommended:</p>
+                                                <ul className="space-y-1">
+                                                    <li>• OS: Windows 11</li>
+                                                    <li>• RAM: 16 GB</li>
+                                                    <li>• GPU: RTX 3070</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Download Button with hidden Base64 URL */}
+                                    <button
+                                        onClick={handleDownloadClick}
+                                        className="w-full disabled-button bg-gradient-to-r from-gray-400 to-gray-500 text-white font-bold py-4 rounded-lg text-lg relative"
+                                        data-download-url={ENCODED_DOWNLOAD_URL}
+                                        data-resource-id="premium-game-v2"
+                                        data-access-level="premium-members-only"
+                                    >
+                                        🔒 Download Game (Premium Required)
+                                    </button>
+                                    
+                                    <p className="text-center text-sm text-gray-500 mt-3">
+                                        Premium membership required to download
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Sidebar */}
+                            <div className="space-y-6">
+                                <div className="bg-white rounded-lg shadow-2xl p-6 glow">
+                                    <h3 className="text-xl font-bold mb-4 text-gray-800">💎 Premium Features</h3>
+                                    <ul className="space-y-3 text-sm text-gray-600">
+                                        <li className="flex items-start gap-2">
+                                            <span className="text-green-500">✓</span>
+                                            <span>Unlimited game downloads</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <span className="text-green-500">✓</span>
+                                            <span>Exclusive early access</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <span className="text-green-500">✓</span>
+                                            <span>No advertisements</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <span className="text-green-500">✓</span>
+                                            <span>Cloud save support</span>
+                                        </li>
+                                        <li className="flex items-start gap-2">
+                                            <span className="text-green-500">✓</span>
+                                            <span>Priority support 24/7</span>
+                                        </li>
+                                    </ul>
+                                    <button
+                                        onClick={() => setView('signup')}
+                                        className="w-full mt-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold py-3 rounded-lg hover:from-green-600 hover:to-emerald-700 transition"
+                                    >
+                                        Get Premium Now
+                                    </button>
+                                </div>
+
+                                <div className="bg-white rounded-lg shadow-2xl p-6 glow">
+                                    <h3 className="text-xl font-bold mb-4 text-gray-800">🚩 Submit Flag</h3>
+                                    <p className="text-sm text-gray-600 mb-4">
+                                        Found the hidden resource? Submit the flag here!
+                                    </p>
+                                    <input
+                                        type="text"
+                                        value={flagInput}
+                                        onChange={(e) => setFlagInput(e.target.value)}
+                                        onKeyPress={(e) => e.key === 'Enter' && checkFlag()}
+                                        placeholder="flag{...}"
+                                        className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 mb-3 font-mono text-sm"
+                                    />
+                                    <button
+                                        onClick={checkFlag}
+                                        className="w-full bg-blue-600 text-white font-semibold py-2 rounded-lg hover:bg-blue-700 transition"
+                                    >
+                                        Submit Flag
+                                    </button>
+                                    {message && (
+                                        <div className="mt-3 p-2 bg-red-100 border border-red-400 text-red-700 rounded text-sm text-center">
+                                            {message}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
+                                    <p className="text-xs text-yellow-800">
+                                        <span className="font-semibold">💡 Hint:</span> Sometimes the answer is hidden in plain sight. Inspect carefully.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Footer Info */}
+                        <div className="mt-8 text-center text-blue-200 text-sm">
+                            <p>🛡️ VAPOR Security Labs - Lab 3: SuperLeak</p>
+                            <p className="mt-1">A01 - Broken Access Control</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
